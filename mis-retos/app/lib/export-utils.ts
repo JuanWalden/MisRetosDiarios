@@ -1,6 +1,7 @@
 
 import { getAllStorageData, getStatistics } from './storage-utils';
-import { formatDateForDisplay, formatDateShort } from './date-utils';
+import { formatDateForDisplay } from './date-utils';
+import { getTechniqueInfo, getTechniqueLabel } from './behavior-techniques';
 
 export async function exportToPDF(): Promise<void> {
   try {
@@ -271,7 +272,7 @@ function generateReportHTML(allData: any, statistics: any, dates: string[]): str
       ` : dates.map((date, index) => {
         const activities = allData[date];
         const totalCount = activities.reduce((sum: number, activity: any) => sum + activity.count, 0);
-        
+
         return `
           <div class="day-section ${index > 0 && index % 3 === 0 ? 'page-break' : ''}">
             <div class="day-header">
@@ -280,12 +281,41 @@ function generateReportHTML(allData: any, statistics: any, dates: string[]): str
             <div class="activities-list">
               ${activities.length === 0 ? `
                 <div class="empty-day">Sin retos registrados</div>
-              ` : activities.map((activity: any) => `
-                <div class="activity-item">
-                  <span class="activity-name">${activity.name}</span>
-                  <span class="activity-count">${activity.count}</span>
-                </div>
-              `).join('')}
+              ` : activities.map((activity: any) => {
+                const techniqueLabel = getTechniqueLabel(activity.technique);
+                const techniqueInfo = getTechniqueInfo(activity.technique);
+                const target = Math.max(activity.target ?? 1, 1);
+                const progress = target > 0 ? Math.round(Math.min(activity.count / target, 1) * 100) : 0;
+
+                return `
+                  <div class="activity-item" style="flex-direction: column; align-items: flex-start; gap: 6px;">
+                    <div style="display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 8px;">
+                      <span class="activity-name" style="font-weight: 600;">${activity.name}</span>
+                      <span class="activity-count">${activity.count}</span>
+                    </div>
+                    <div style="width: 100%; font-size: 12px; color: #5c6c75;">
+                      <strong>Técnica:</strong> ${techniqueLabel} · <strong>Meta:</strong> ${target} repeticiones · <strong>Compromiso:</strong> ${activity.commitment ?? 3}/5
+                    </div>
+                    <div style="width: 100%; font-size: 12px; color: #5c6c75;">
+                      <strong>Plan:</strong> Si ${activity.trigger || '...'} entonces ${activity.intention || '...'}
+                    </div>
+                    <div style="width: 100%; font-size: 12px; color: #5c6c75;">
+                      <strong>Refuerzo:</strong> ${activity.reward || 'Pendiente de definir'}
+                    </div>
+                    <div style="width: 100%;">
+                      <div style="height: 6px; background: #e9ecef; border-radius: 999px; overflow: hidden;">
+                        <div style="height: 100%; width: ${progress}%; background: linear-gradient(90deg, #8ECAE6, #A8DADC);"></div>
+                      </div>
+                      <div style="font-size: 11px; color: #7f8c8d; margin-top: 4px;">
+                        ${activity.count} de ${target} repeticiones · ${progress}% completado
+                      </div>
+                      <div style="font-size: 11px; color: #7f8c8d; margin-top: 4px;">
+                        ${techniqueInfo.mechanisms.join(' · ')}
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
             </div>
           </div>
         `;
