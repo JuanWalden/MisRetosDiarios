@@ -1,202 +1,148 @@
-
 'use client';
 
-import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import DateNavigator from '../components/date-navigator';
-import ActivityCard from '../components/activity-card';
-import AddActivityForm from '../components/add-activity-form';
-import ExportButton from '../components/export-button';
-import { Activity, DateString } from '../lib/types';
-import { getActivitiesForDate, saveActivity, deleteActivity, updateActivityCounter } from '../lib/storage-utils';
-import { formatDateForDisplay } from '../lib/date-utils';
+import { useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
 
-export default function HomePage() {
-  const [currentDate, setCurrentDate] = useState<DateString>('');
-  const [activities, setActivities] = useState<Activity[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+type Challenge = {
+  situation: string;
+  prediccion: string;
+  experimento: string;
+  resultado: string;
+  aprendizaje: string;
+};
 
-  useEffect(() => {
-    // Inicializar con la fecha actual
-    const today = new Date().toISOString().split('T')[0] as DateString;
-    setCurrentDate(today);
-    setIsLoading(false);
-  }, []);
+const MICRO_EXPOSICIONES = [
+  'Enviar un mensaje sin releerlo más de una vez.',
+  'Elegir un menú en menos de 2 minutos sin buscar más reseñas.',
+  'Salir de casa sin revisar 3 veces si cerraste la puerta.',
+  'Dejar una tarea al 90% en lugar de perfeccionarla al 100%.',
+  'Esperar 20 minutos antes de pedir una confirmación por chat.'
+];
 
-  useEffect(() => {
-    if (currentDate) {
-      loadActivities();
-    }
-  }, [currentDate]);
-
-  const loadActivities = () => {
-    const dateActivities = getActivitiesForDate(currentDate);
-    setActivities(dateActivities);
-  };
-
-  const handleDateChange = (newDate: DateString) => {
-    setCurrentDate(newDate);
-  };
-
-  const handleAddActivity = (name: string) => {
-    const newActivity: Activity = {
-      id: Date.now().toString(),
-      name,
-      count: 0,
-      date: currentDate,
-      createdAt: new Date().toISOString()
-    };
-    
-    saveActivity(newActivity);
-    loadActivities();
-  };
-
-  const handleDeleteActivity = (activityId: string) => {
-    deleteActivity(activityId, currentDate);
-    loadActivities();
-  };
-
-  const handleUpdateCounter = (activityId: string, newCount: number) => {
-    updateActivityCounter(activityId, currentDate, newCount);
-    loadActivities();
-  };
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-400 mx-auto mb-4"></div>
-          <p className="text-slate-600">Cargando...</p>
-        </div>
-      </div>
-    );
+const EVIDENCIA = [
+  {
+    hallazgo:
+      'Los experimentos conductuales enfocados en tolerar la incertidumbre reducen síntomas de TAG, preocupación e IU frente a lista de espera, con mantenimiento hasta 12 meses.',
+    cita:
+      'Dugas et al., 2022, RCT, Behaviour Therapy. DOI: 10.1016/j.beth.2022.05.003'
+  },
+  {
+    hallazgo:
+      'La terapia de intolerancia a la incertidumbre (IUT) y la terapia metacognitiva muestran eficacia clínica en TAG en contextos ambulatorios.',
+    cita:
+      'van der Heiden et al., 2012, RCT, Behaviour Research and Therapy. DOI: 10.1016/j.brat.2011.12.005'
+  },
+  {
+    hallazgo:
+      'Un ensayo reciente de TCC digital para TAG observó mejorías significativas y sostenidas, apoyando intervenciones interactivas digitales como vía de acceso.',
+    cita:
+      'Carlbring et al., 2024, JAMA Network Open/PubMed 41396602'
   }
+];
+
+export default function IUTrainerApp() {
+  const [ansiedad, setAnsiedad] = useState(65);
+  const [evitacion, setEvitacion] = useState(70);
+  const [control, setControl] = useState(80);
+  const [retoIndex, setRetoIndex] = useState(0);
+  const [challenge, setChallenge] = useState<Challenge>({
+    situation: '',
+    prediccion: '',
+    experimento: '',
+    resultado: '',
+    aprendizaje: ''
+  });
+
+  const progreso = useMemo(() => {
+    const base = 100 - (ansiedad + evitacion + control) / 3;
+    return Math.max(0, Math.min(100, Math.round(base)));
+  }, [ansiedad, evitacion, control]);
 
   return (
-    <main className="min-h-screen">
-      <div className="container py-6 max-w-4xl">
-        {/* Header */}
-        <motion.header 
-          className="flex flex-col sm:flex-row justify-between items-center mb-8 bg-white/70 backdrop-blur-sm rounded-2xl p-6 shadow-lg border border-slate-200/50"
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-        >
-          <div className="text-center sm:text-left mb-4 sm:mb-0">
-            <h1 className="text-3xl sm:text-4xl font-bold text-slate-800 mb-2">
-              Mis Retos
-            </h1>
-            <p className="text-slate-600 text-sm sm:text-base">
-              Taller de Regulación Emocional Juan Orta
-            </p>
-          </div>
-          <ExportButton />
+    <main className="min-h-screen bg-gradient-to-br from-sky-50 to-indigo-50 py-8">
+      <div className="container max-w-5xl space-y-6">
+        <motion.header initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-white rounded-2xl p-6 shadow">
+          <h1 className="text-3xl font-bold text-slate-800">Entrenador de Tolerancia a la Incertidumbre</h1>
+          <p className="text-slate-600 mt-2">
+            App psicoeducativa basada en técnicas de TCC: exposición gradual a incertidumbre, experimentos conductuales y
+            reevaluación de predicciones catastróficas.
+          </p>
         </motion.header>
 
-        {/* Navegador de Fecha */}
-        <motion.section 
-          className="mb-8"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-        >
-          <DateNavigator 
-            currentDate={currentDate}
-            onDateChange={handleDateChange}
-          />
-        </motion.section>
+        <section className="grid md:grid-cols-2 gap-6">
+          <div className="bg-white rounded-2xl p-6 shadow space-y-5">
+            <h2 className="text-xl font-semibold">1) Termómetro de incertidumbre (hoy)</h2>
+            {[{ label: 'Ansiedad anticipatoria', value: ansiedad, setter: setAnsiedad }, { label: 'Evitación', value: evitacion, setter: setEvitacion }, { label: 'Necesidad de control/certeza', value: control, setter: setControl }].map((item) => (
+              <label key={item.label} className="block">
+                <div className="flex justify-between text-sm mb-1"><span>{item.label}</span><span>{item.value}/100</span></div>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={item.value}
+                  onChange={(e) => item.setter(Number(e.target.value))}
+                  className="w-full"
+                />
+              </label>
+            ))}
+            <div className="rounded-xl bg-slate-100 p-3">
+              <p className="text-sm text-slate-700">Índice estimado de tolerancia actual</p>
+              <p className="text-2xl font-bold text-indigo-700">{progreso}%</p>
+            </div>
+          </div>
 
-        {/* Fecha Actual */}
-        <motion.div 
-          className="text-center mb-8"
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-        >
-          <h2 className="text-2xl sm:text-3xl font-semibold text-slate-800 mb-2">
-            {formatDateForDisplay(currentDate)}
-          </h2>
-          <div className="w-20 h-1 bg-gradient-to-r from-blue-400 to-teal-400 rounded-full mx-auto"></div>
-        </motion.div>
-
-        {/* Lista de Actividades */}
-        <motion.section 
-          className="mb-8"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.5, delay: 0.3 }}
-        >
-          <AnimatePresence mode="wait">
-            {activities.length === 0 ? (
-              <motion.div 
-                key="empty-state"
-                className="text-center py-12"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -20 }}
-                transition={{ duration: 0.3 }}
+          <div className="bg-white rounded-2xl p-6 shadow space-y-4">
+            <h2 className="text-xl font-semibold">2) Microexposición guiada</h2>
+            <p className="text-slate-700">Objetivo: practicar incertidumbre manejable cada día.</p>
+            <div className="rounded-xl border p-4 bg-indigo-50 text-indigo-900 font-medium">{MICRO_EXPOSICIONES[retoIndex]}</div>
+            <div className="flex gap-3">
+              <button
+                onClick={() => setRetoIndex((prev) => (prev + 1) % MICRO_EXPOSICIONES.length)}
+                className="px-4 py-2 rounded-lg bg-indigo-600 text-white"
               >
-                <div className="bg-slate-100 rounded-full w-20 h-20 flex items-center justify-center mx-auto mb-4">
-                  <svg className="w-10 h-10 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                  </svg>
-                </div>
-                <h3 className="text-lg font-medium text-slate-700 mb-2">
-                  No hay retos para hoy
-                </h3>
-                <p className="text-slate-500">
-                  ¡Añade tu primer reto y comienza tu jornada!
-                </p>
-              </motion.div>
-            ) : (
-              <motion.div 
-                key="activities-list"
-                className="space-y-4"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.3 }}
-              >
-                {activities.map((activity, index) => (
-                  <motion.div
-                    key={activity.id}
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: 20 }}
-                    transition={{ duration: 0.3, delay: index * 0.1 }}
-                  >
-                    <ActivityCard
-                      activity={activity}
-                      onDelete={handleDeleteActivity}
-                      onUpdateCounter={handleUpdateCounter}
-                    />
-                  </motion.div>
-                ))}
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </motion.section>
+                Nuevo reto
+              </button>
+              <button className="px-4 py-2 rounded-lg bg-emerald-600 text-white">Lo hice hoy</button>
+            </div>
+          </div>
+        </section>
 
-        {/* Formulario para Agregar Actividad */}
-        <motion.section
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.4 }}
-        >
-          <AddActivityForm onAddActivity={handleAddActivity} />
-        </motion.section>
+        <section className="bg-white rounded-2xl p-6 shadow space-y-4">
+          <h2 className="text-xl font-semibold">3) Registro de experimento conductual</h2>
+          <p className="text-slate-600 text-sm">Modelo breve usado en terapias centradas en IU: situación ➜ predicción ➜ prueba ➜ resultado ➜ aprendizaje.</p>
+          <div className="grid md:grid-cols-2 gap-3">
+            {([
+              ['situation', 'Situación incierta'],
+              ['prediccion', 'Predicción catastrófica'],
+              ['experimento', 'Experimento (qué harás diferente)'],
+              ['resultado', 'Resultado real'],
+              ['aprendizaje', 'Aprendizaje / nueva creencia']
+            ] as const).map(([key, label]) => (
+              <textarea
+                key={key}
+                value={challenge[key]}
+                onChange={(e) => setChallenge((prev) => ({ ...prev, [key]: e.target.value }))}
+                placeholder={label}
+                className="min-h-24 border rounded-lg p-3"
+              />
+            ))}
+          </div>
+        </section>
 
-        {/* Footer */}
-        <motion.footer 
-          className="text-center mt-12 pt-8 border-t border-slate-200"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.5, delay: 0.5 }}
-        >
-          <p className="text-slate-500 text-sm">
-            Taller de Regulación Emocional - Juan Orta
+        <section className="bg-white rounded-2xl p-6 shadow">
+          <h2 className="text-xl font-semibold mb-3">Base científica resumida</h2>
+          <ul className="space-y-3 list-disc pl-6">
+            {EVIDENCIA.map((item) => (
+              <li key={item.cita}>
+                <p className="text-slate-800">{item.hallazgo}</p>
+                <p className="text-xs text-slate-500">{item.cita}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-slate-500 mt-4">
+            Nota: Esta herramienta no sustituye psicoterapia. Si hay malestar clínico significativo, idealmente usarla con acompañamiento profesional.
           </p>
-        </motion.footer>
+        </section>
       </div>
     </main>
   );
